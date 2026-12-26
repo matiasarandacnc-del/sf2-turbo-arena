@@ -982,13 +982,79 @@ textarea {
   left: 50%;
   transform: translateX(-50%);
   font-size: 11px;
-  color: rgba(226, 232, 240, 0.78);
-  background: rgba(8, 10, 20, 0.62);
-  padding: 4px 12px;
+  color: rgba(226, 232, 240, 0.85);
+  background: rgba(8, 10, 20, 0.72);
+  padding: 5px 14px;
   border-radius: 999px;
   pointer-events: none;
   z-index: 12;
   white-space: nowrap;
+}
+
+/* ====== KEYBINDING EDITOR MODAL ====== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 6, 14, 0.82);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 480px;
+  background: #101322;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+.keybind-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+
+.keybind-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.keybind-btn {
+  min-width: 140px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(56, 189, 248, 0.5);
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+}
+
+.keybind-btn:hover {
+  border-color: #facc15;
+}
+
+.keybind-btn.listening {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.2);
+  color: #fef08a;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
 }
 
 @media (max-width: 760px) {

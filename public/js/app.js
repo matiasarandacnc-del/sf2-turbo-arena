@@ -85,10 +85,20 @@ const btnJoinRoom = document.getElementById('btn-join-room');
 const lobbyError = document.getElementById('lobby-error');
 
 const touchLayer = document.getElementById('touch-layer');
+const btnLobbyControls = document.getElementById('btn-lobby-controls');
+const btnArenaControls = document.getElementById('btn-arena-controls');
 const btnToggleFilter = document.getElementById('btn-toggle-filter');
 const btnToggleTouch = document.getElementById('btn-toggle-touch');
 const btnMute = document.getElementById('btn-mute');
 const btnExitArena = document.getElementById('btn-exit-arena');
+const controlsHintEl = document.getElementById('controls-hint');
+const controlsModal = document.getElementById('controls-modal');
+const keybindListEl = document.getElementById('keybind-list');
+const btnCloseControls = document.getElementById('btn-close-controls');
+const btnDoneControls = document.getElementById('btn-done-controls');
+const btnResetControls = document.getElementById('btn-reset-controls');
+const btnPresetWasd = document.getElementById('btn-preset-wasd');
+const btnPresetArrows = document.getElementById('btn-preset-arrows');
 const centerBanner = document.getElementById('center-banner');
 const bannerMain = document.getElementById('banner-main');
 const bannerSub = document.getElementById('banner-sub');
@@ -1051,17 +1061,19 @@ async function startMatch(p1Prof, p2Prof) {
     prevTime = now;
 
     let snap;
-    if (mode === 'cpu') {
+    if (combatPaused && mode === 'cpu') {
+      snap = engine.getSnapshot();
+    } else if (mode === 'cpu') {
       snap = engine.step(dt, localInput, null, true);
     } else if (mode === 'online_host') {
       snap = engine.step(dt, localInput, latestRemoteInput, false);
-      if (ws && ws.readyState === WebSocket.OPEN && (now - lastSyncSent > 30 || pendingSyncEvents.length > 0)) {
+      if (ws && ws.readyState === WebSocket.OPEN && (now - lastSyncSent > 22 || pendingSyncEvents.length > 0)) {
         lastSyncSent = now;
         ws.send(JSON.stringify({ type: 'state_sync', state: { ...snap, events: pendingSyncEvents } }));
         pendingSyncEvents = [];
       }
     } else {
-      if (ws && ws.readyState === WebSocket.OPEN && now - lastSyncSent > 30) {
+      if (ws && ws.readyState === WebSocket.OPEN && now - lastSyncSent > 22) {
         lastSyncSent = now;
         ws.send(JSON.stringify({ type: 'p2_input', input: localInput }));
       }
@@ -1119,37 +1131,244 @@ btnRematch.addEventListener('click', () => {
   }
 });
 
-// ================= INPUTS =================
-const KEY_MAP = {
-  KeyA: 'left', ArrowLeft: 'left',
-  KeyD: 'right', ArrowRight: 'right',
-  KeyW: 'jump', ArrowUp: 'jump',
-  KeyS: 'block', ArrowDown: 'block',
-  KeyJ: 'punch', KeyZ: 'punch',
-  KeyK: 'kick', KeyX: 'kick',
-  KeyL: 'special', KeyC: 'special', Space: 'special'
+// ================= CUSTOMIZABLE INPUTS (CLICK-TO-REBIND + PRESETS + TOUCH) =================
+const KEYBINDS_STORAGE_KEY = 'sf2_turbo_keybinds_v1';
+const ACTION_META = [
+  { key: 'left', label: '◀ Mover Izquierda' },
+  { key: 'right', label: '▶ Mover Derecha' },
+  { key: 'jump', label: '▲ Saltar' },
+  { key: 'block', label: '🛡️ Bloquear / Guardia' },
+  { key: 'punch', label: '👊 Puño Rápido' },
+  { key: 'kick', label: '🦵 Patada Fuerte' },
+  { key: 'special', label: '⚡ Poder Especial' }
+];
+
+const PRESET_WASD = {
+  left: 'KeyA',
+  right: 'KeyD',
+  jump: 'KeyW',
+  block: 'KeyS',
+  punch: 'KeyJ',
+  kick: 'KeyK',
+  special: 'Space'
 };
 
+const PRESET_ARROWS = {
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+  jump: 'ArrowUp',
+  block: 'ArrowDown',
+  punch: 'KeyZ',
+  kick: 'KeyX',
+  special: 'KeyC'
+};
+
+let keybinds = { ...PRESET_WASD };
+let codeToAction = {};
+let listeningAction = null;
+let combatPaused = false;
+
+function formatKeyCode(code) {
+  if (!code) return '---';
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'NUM ' + code.slice(6);
+  const map = {
+    Space: 'ESPACIO',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ShiftLeft: 'SHIFT IZQ',
+    ShiftRight: 'SHIFT DER',
+    ControlLeft: 'CTRL IZQ',
+    ControlRight: 'CTRL DER',
+    Enter: 'ENTER',
+    Tab: 'TAB',
+    Backspace: 'BORRAR'
+  };
+  return map[code] || code;
+}
+
+function rebuildKeyLookup() {
+  codeToAction = {};
+  // Keep secondary arrow/classic fallbacks ONLY if user didn't bind those keys to something else
+  const used = new Set(Object.values(keybinds));
+  const defaultsAlt = [
+    ['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'jump'], ['ArrowDown', 'block'],
+    ['KeyZ', 'punch'], ['KeyX', 'kick'], ['KeyC', 'special'], ['KeyL', 'special']
+  ];
+  for (const [altCode, act] of defaultsAlt) {
+    if (!used.has(altCode)) codeToAction[altCode] = act;
+  }
+  for (const [act, code] of Object.entries(keybinds)) {
+    if (code) codeToAction[code] = act;
+  }
+  if (controlsHintEl) {
+    controlsHintEl.innerHTML =
+      `PC: <strong>${formatKeyCode(keybinds.left)} / ${formatKeyCode(keybinds.right)}</strong> mover · ` +
+      `<strong>${formatKeyCode(keybinds.jump)}</strong> saltar · ` +
+      `<strong>${formatKeyCode(keybinds.block)}</strong> bloquear · ` +
+      `<strong>${formatKeyCode(keybinds.punch)}</strong> puño · ` +
+      `<strong>${formatKeyCode(keybinds.kick)}</strong> patada · ` +
+      `<strong>${formatKeyCode(keybinds.special)}</strong> PODER`;
+  }
+}
+
+function saveKeybinds() {
+  try {
+    localStorage.setItem(KEYBINDS_STORAGE_KEY, JSON.stringify(keybinds));
+  } catch {}
+  rebuildKeyLookup();
+}
+
+function loadKeybinds() {
+  try {
+    const raw = localStorage.getItem(KEYBINDS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      keybinds = { ...PRESET_WASD, ...parsed };
+    }
+  } catch {}
+  rebuildKeyLookup();
+}
+
+function renderKeybindModal() {
+  keybindListEl.innerHTML = '';
+  for (const item of ACTION_META) {
+    const row = document.createElement('div');
+    row.className = 'keybind-row';
+    const isListening = listeningAction === item.key;
+    row.innerHTML = `
+      <span style="font-size: 13px; font-weight: 700;">${item.label}</span>
+      <button type="button" class="keybind-btn ${isListening ? 'listening' : ''}" data-action="${item.key}">
+        ${isListening ? '⌨️ Apretá una tecla...' : formatKeyCode(keybinds[item.key])}
+      </button>
+    `;
+    keybindListEl.appendChild(row);
+  }
+  keybindListEl.querySelectorAll('.keybind-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      listeningAction = btn.dataset.action;
+      renderKeybindModal();
+    });
+  });
+}
+
+function openControlsModal() {
+  listeningAction = null;
+  combatPaused = true;
+  // Clear held keys so fighter doesn't keep walking while editing controls
+  for (const k of Object.keys(localInput)) localInput[k] = false;
+  renderKeybindModal();
+  controlsModal.classList.remove('hidden');
+}
+
+function closeControlsModal() {
+  listeningAction = null;
+  combatPaused = false;
+  controlsModal.classList.add('hidden');
+}
+
+btnLobbyControls.addEventListener('click', openControlsModal);
+btnArenaControls.addEventListener('click', openControlsModal);
+btnCloseControls.addEventListener('click', closeControlsModal);
+btnDoneControls.addEventListener('click', closeControlsModal);
+btnResetControls.addEventListener('click', () => {
+  keybinds = { ...PRESET_WASD };
+  listeningAction = null;
+  saveKeybinds();
+  renderKeybindModal();
+});
+btnPresetWasd.addEventListener('click', () => {
+  keybinds = { ...PRESET_WASD };
+  listeningAction = null;
+  saveKeybinds();
+  renderKeybindModal();
+});
+btnPresetArrows.addEventListener('click', () => {
+  keybinds = { ...PRESET_ARROWS };
+  listeningAction = null;
+  saveKeybinds();
+  renderKeybindModal();
+});
+
+function sendImmediateGuestInput() {
+  if (mode === 'online_guest' && ws && ws.readyState === WebSocket.OPEN) {
+    lastSyncSent = performance.now();
+    ws.send(JSON.stringify({ type: 'p2_input', input: localInput }));
+  }
+}
+
 window.addEventListener('keydown', (e) => {
+  // Capture custom keybind when user clicked an action in the Controls Editor!
+  if (!controlsModal.classList.contains('hidden')) {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (listeningAction) {
+        listeningAction = null;
+        renderKeybindModal();
+      } else {
+        closeControlsModal();
+      }
+      return;
+    }
+    if (listeningAction) {
+      e.preventDefault();
+      // Remove duplicate binding from any other action
+      for (const act of Object.keys(keybinds)) {
+        if (keybinds[act] === e.code && act !== listeningAction) {
+          keybinds[act] = '';
+        }
+      }
+      keybinds[listeningAction] = e.code;
+      listeningAction = null;
+      saveKeybinds();
+      renderKeybindModal();
+    }
+    return;
+  }
+
   if (arenaScreen.classList.contains('hidden')) return;
-  const action = KEY_MAP[e.code];
-  if (action) { e.preventDefault(); localInput[action] = true; }
+  const action = codeToAction[e.code];
+  if (action) {
+    e.preventDefault();
+    if (!localInput[action]) {
+      localInput[action] = true;
+      sendImmediateGuestInput();
+    }
+  }
 });
 
 window.addEventListener('keyup', (e) => {
-  const action = KEY_MAP[e.code];
-  if (action) localInput[action] = false;
+  const action = codeToAction[e.code];
+  if (action && localInput[action]) {
+    localInput[action] = false;
+    sendImmediateGuestInput();
+  }
 });
 
 document.querySelectorAll('.tbtn[data-key]').forEach((btn) => {
   const key = btn.dataset.key;
-  const down = (e) => { e.preventDefault(); localInput[key] = true; btn.classList.add('pressed'); };
-  const up = (e) => { e.preventDefault(); localInput[key] = false; btn.classList.remove('pressed'); };
+  const down = (e) => {
+    e.preventDefault();
+    localInput[key] = true;
+    btn.classList.add('pressed');
+    sendImmediateGuestInput();
+  };
+  const up = (e) => {
+    e.preventDefault();
+    localInput[key] = false;
+    btn.classList.remove('pressed');
+    sendImmediateGuestInput();
+  };
   btn.addEventListener('pointerdown', down);
   btn.addEventListener('pointerup', up);
   btn.addEventListener('pointercancel', up);
   btn.addEventListener('pointerleave', up);
 });
+
+loadKeybinds();
 
 // ================= BOOTSTRAP =================
 async function init() {
