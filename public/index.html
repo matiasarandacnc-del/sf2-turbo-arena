@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SF2 TURBO ARENA — Tu Foto, Tu Poder, 1v1 PC &amp; Móvil</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+  <!-- ================= SCREEN 1: CHARACTER CREATOR ================= -->
+  <section id="creator-screen" class="screen">
+    <div class="container">
+      <header class="brand-header">
+        <div>
+          <h1 class="brand-title">STREET FIGHTER II · TU FOTO IA</h1>
+          <p class="brand-sub">Estética 2D Arcade estilo Street Fighter II Turbo · Creá tu luchador único y peleá 1v1 desde PC o Celular.</p>
+        </div>
+        <div class="btn-row" style="align-items: center;">
+          <input id="serial-login-input" type="text" maxlength="10" placeholder="Serial SF-XXXX" style="width: 132px; padding: 7px 10px; font-size: 12px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.08em;" />
+          <button id="btn-serial-login" type="button" class="btn btn-ghost" style="padding: 7px 10px; font-size: 12px;">🔑 Cargar Serial</button>
+          <a href="/agente" target="_blank" class="btn btn-ghost" style="padding: 7px 10px; font-size: 12px; text-decoration: none;">🤖 /agente</a>
+          <div class="badge" id="device-badge">🖥️ Modo PC</div>
+        </div>
+      </header>
+
+      <div class="creator-grid">
+        <!-- Left column: Photo + Details + Power Description -->
+        <div class="card">
+          <h2 class="section-title"><span class="step-num">1</span> Subí tu foto de cuerpo completo</h2>
+          <div class="upload-box">
+            <img id="photo-preview" class="photo-thumb" alt="Vista previa foto" />
+            <div class="upload-actions">
+              <p>Analizamos <strong>altura, complexión, tono de piel, pelo y colores de tu ropa</strong> para crear tu <strong>luchador dibujado estilo Street Fighter II</strong> (sin API key).</p>
+              <div class="btn-row">
+                <label class="btn btn-primary" for="photo-input">📷 Subir Mi Foto / Cámara</label>
+                <input id="photo-input" type="file" accept="image/*" class="hidden" />
+                <button id="btn-demo-photo" type="button" class="btn btn-ghost">🎮 Reset Demo</button>
+              </div>
+              <div id="detected-traits-bar" class="traits-bar hidden"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label class="field-label" for="fighter-name">Nombre de tu luchador</label>
+              <input id="fighter-name" type="text" maxlength="16" value="MATÍAS" placeholder="Ej: LUCAS, SOFÍA..." />
+            </div>
+            <div>
+              <label class="field-label" for="fighter-physique">Forma del personaje SF2 (auto-detectada)</label>
+              <select id="fighter-physique">
+                <optgroup label="Hombres">
+                  <option value="hombre_flaco">Hombre Delgado (Sin músculos)</option>
+                  <option value="atletico" selected>Hombre Atlético / Normal</option>
+                  <option value="fuerte">Hombre Musculoso (Con músculos)</option>
+                  <option value="hombre_robusto">Hombre Robusto / Con panza (Sin músculos)</option>
+                </optgroup>
+                <optgroup label="Mujeres">
+                  <option value="mujer_normal">Mujer Común (Sin músculos)</option>
+                  <option value="agil">Mujer Atlética / Fitness (Con tono)</option>
+                  <option value="mujer_robusta">Mujer Robusta / Curvy (Sin músculos)</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-bottom: 10px;">
+            <div>
+              <label class="field-label" for="height-slider">📏 Altura en arena: <span id="height-val">1.77m</span></label>
+              <input id="height-slider" type="range" min="90" max="112" value="100" style="width: 100%; accent-color: #38bdf8;" />
+            </div>
+            <div>
+              <label class="field-label" for="weight-slider">⚖️ Contextura / Peso: <span id="weight-val">76kg</span></label>
+              <input id="weight-slider" type="range" min="88" max="116" value="100" style="width: 100%; accent-color: #f97316;" />
+            </div>
+          </div>
+
+          <h2 class="section-title" style="margin-top: 16px;"><span class="step-num">2</span> Describí tu poder especial</h2>
+          <label class="field-label" for="power-desc">Escribí con tus palabras qué hace tu ataque (el motor lo balancea automáticamente)</label>
+          <textarea id="power-desc" placeholder="Ej: Lanzo un rayo eléctrico azul que empuja y aturde al rival">Lanzo un rayo eléctrico azul que empuja al rival</textarea>
+
+          <div class="chip-row">
+            <button type="button" class="chip" data-power="Lanzo un rayo eléctrico azul que empuja al rival">⚡ Rayo Tormenta</button>
+            <button type="button" class="chip" data-power="Salto envuelto en fuego con una patada voladora brutal">🔥 Patada Fénix</button>
+            <button type="button" class="chip" data-power="Golpeo el suelo y salen picos de hielo que congelan al enemigo">❄️ Onda Glacial</button>
+            <button type="button" class="chip" data-power="Me teletransporto detrás del rival en sombras con un golpe sorpresa">🌑 Asalto Sombra</button>
+            <button type="button" class="chip" data-power="Invoco una explosión tóxica verde de área que drena vida">☣️ Nova Tóxica</button>
+          </div>
+
+          <div class="power-card" id="compiled-power-card">
+            <div class="power-card-head">
+              <span id="cp-name" class="power-name-tag">RAYO TORMENTA</span>
+              <span id="cp-badge" class="badge">Eléctrico · Proyectil</span>
+            </div>
+            <div class="power-stats">
+              <div class="stat-box"><span>Daño</span><strong id="cp-dmg">17</strong></div>
+              <div class="stat-box"><span>Velocidad</span><strong id="cp-spd">82</strong></div>
+              <div class="stat-box"><span>Costo Barra</span><strong id="cp-cost">35%</strong></div>
+              <div class="stat-box"><span>Efecto</span><strong id="cp-eff">EMPUJE ALTO</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column: Live SF2/SF3 Animated Sprite Preview + Lock Character -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h2 class="section-title" style="margin: 0;"><span class="step-num">3</span> Tu luchador en vivo</h2>
+            <span id="sprite-source-badge" class="badge">🎮 Estilo SF2 Arcade</span>
+          </div>
+          <div class="preview-stage">
+            <canvas id="preview-canvas"></canvas>
+          </div>
+
+          <div class="pose-bar">
+            <button type="button" class="pose-btn" data-pose="idle">Guardia</button>
+            <button type="button" class="pose-btn" data-pose="punch">👊 Puño</button>
+            <button type="button" class="pose-btn" data-pose="kick">🦵 Patada</button>
+            <button type="button" class="pose-btn" data-pose="special">⚡ Poder</button>
+            <button type="button" class="pose-btn" data-pose="hurt">💥 Daño</button>
+          </div>
+
+          <div id="sheet-thumb-wrap" class="sheet-thumb-wrap hidden">
+            <div style="font-size: 11px; color: #7dd3fc; font-weight: 700; margin-bottom: 5px;">Hoja de 6 poses Street Fighter II adaptada a tu foto:</div>
+            <img id="sheet-thumb-img" alt="Hoja de sprites SF2" />
+          </div>
+
+          <div class="palette-dots" style="flex-wrap: wrap;">
+            <span>Ajustar colores detectados:</span>
+            <label class="color-chip" title="Tono de piel">Piel <input id="col-skin" type="color" value="#dca67b" /></label>
+            <label class="color-chip" title="Color de pelo">Pelo <input id="col-hair" type="color" value="#2a1d17" /></label>
+            <label class="color-chip" title="Remera / Buzo">Remera <input id="col-top" type="color" value="#f1f5f9" /></label>
+            <label class="color-chip" title="Pantalón / Jean">Pantalón <input id="col-pants" type="color" value="#7cb0dc" /></label>
+            <label class="color-chip" title="Zapatillas">Calzado <input id="col-shoes" type="color" value="#f8fafc" /></label>
+          </div>
+
+          <!-- Import External 6-Pose Sprite Sheet OR Send to Instinct Agent Queue -->
+          <div class="ai-panel" style="margin: 0 0 14px; border-color: rgba(56, 189, 248, 0.5); background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(168, 85, 247, 0.12));">
+            <div class="ai-panel-head" style="margin-bottom: 6px;">
+              <strong style="font-size: 12.5px; color: #bae6fd;">🤖 Hoja de 6 Poses con Instinct o Gemini Web</strong>
+              <span id="user-serial-pill" class="ai-status-pill">🔑 Sin Serial</span>
+            </div>
+            <p style="font-size: 11.5px; color: #cbd5e1; margin: 0 0 8px; line-height: 1.45;">
+              Mandá tu foto a la cola de <strong>Instinct</strong> (<code>/agente</code>) con tu <strong>serial único</strong>, o copiá el prompt para pegarlo en <a href="https://gemini.google.com" target="_blank" rel="noreferrer" style="color: #7dd3fc; font-weight: 700;">gemini.google.com</a> y subir la hoja:
+            </p>
+            <div class="btn-row" style="margin-bottom: 8px;">
+              <button id="btn-send-agent-queue" type="button" class="btn btn-ai" style="font-size: 12.5px; padding: 9px 12px;">
+                🤖 Enviar Foto a Cola de Instinct (Generar Serial)
+              </button>
+            </div>
+            <div class="btn-row">
+              <button id="btn-copy-gemini-prompt" type="button" class="btn btn-ghost" style="flex: 1; font-size: 11.5px;">
+                📋 Copiar Prompt Gemini
+              </button>
+              <label class="btn btn-primary" for="external-sheet-input" style="flex: 1; font-size: 11.5px;">
+                📥 Subir Hoja 6 Poses
+              </label>
+              <input id="external-sheet-input" type="file" accept="image/*" class="hidden" />
+            </div>
+            <div id="external-sheet-status" class="ai-progress hidden" style="color: #7dd3fc;"></div>
+          </div>
+
+          <!-- Optional Google Gemini AI deep redraw (collapsible) -->
+          <details class="ai-panel" style="margin: 0 0 14px;">
+            <summary style="cursor: pointer; font-size: 12px; font-weight: 800; color: #f5d0fe; display: flex; justify-content: space-between; align-items: center;">
+              <span>✨ Opcional: Redibujo personalizado con Gemini IA (API Key)</span>
+              <span id="ai-status-pill" class="ai-status-pill">🔑 Opcional</span>
+            </summary>
+            <div style="margin-top: 10px;">
+              <div id="ai-key-box">
+                <div style="font-size: 11px; color: #cbd5e1;">
+                  Clave gratuita de <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" style="color: #7dd3fc;">Google AI Studio</a> (se guarda en tu disco D):
+                </div>
+                <div class="ai-key-row">
+                  <input id="gemini-key-input" type="password" placeholder="AIzaSy..." autocomplete="off" />
+                  <button id="btn-save-key" type="button" class="btn btn-ghost" style="padding: 7px 12px; font-size: 12px;">Guardar</button>
+                </div>
+              </div>
+              <div class="btn-row" style="margin-top: 6px;">
+                <button id="btn-gen-master" type="button" class="btn btn-ghost" style="flex: 1; font-size: 11px;">1️⃣ Sprite Maestro</button>
+                <button id="btn-gen-sheet" type="button" class="btn btn-ghost" style="flex: 1; font-size: 11px;">2️⃣ 6 Poses</button>
+              </div>
+              <button id="btn-generate-ai" type="button" class="btn btn-ai" style="margin-top: 8px; font-size: 12px; padding: 9px 12px;">
+                ⚡ Redibujar Foto con Gemini IA
+              </button>
+              <div id="ai-progress" class="ai-progress hidden"></div>
+            </div>
+          </details>
+
+          <p style="font-size: 12px; color: #94a3b8; margin: 0 0 14px; line-height: 1.5;">
+            🔒 <strong>Regla de identidad única:</strong> Al guardar, este será el <strong>único personaje</strong> con el que vas a pelear contra otros jugadores.
+          </p>
+
+          <button id="btn-lock-fighter" type="button" class="btn btn-fire" style="width: 100%;">
+            🥊 Guardar Mi Personaje y Entrar al Lobby
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 2: LOBBY (SOLO & ONLINE 1v1) ================= -->
+  <section id="lobby-screen" class="screen hidden">
+    <div class="container">
+      <header class="brand-header">
+        <div>
+          <h1 class="brand-title">LOBBY 1v1 · SF ARENA 3D</h1>
+          <p class="brand-sub">Solo podés pelear con tu luchador guardado contra el personaje único de tu rival.</p>
+        </div>
+        <button id="btn-reset-fighter" type="button" class="btn btn-ghost">🔄 Cambiar mi foto / poder</button>
+      </header>
+
+      <div class="lobby-grid">
+        <!-- Locked character card -->
+        <div class="card">
+          <h2 class="section-title">🔒 Tu Personaje Único</h2>
+          <div class="locked-fighter-banner">
+            <img id="lobby-portrait" alt="Tu luchador" />
+            <div>
+              <div id="lobby-name" style="font-size: 20px; font-weight: 900; letter-spacing: 0.04em;"></div>
+              <div id="lobby-serial" style="font-size: 12px; color: #facc15; font-family: monospace; font-weight: 900; margin-top: 2px;"></div>
+              <div id="lobby-device" style="font-size: 12px; color: #7dd3fc; font-weight: 700; margin-top: 2px;"></div>
+              <div id="lobby-power" style="font-size: 13px; color: #facc15; font-weight: 800; margin-top: 6px;"></div>
+              <div id="lobby-power-desc" style="font-size: 12px; color: #94a3b8; margin-top: 3px;"></div>
+            </div>
+          </div>
+
+          <button id="btn-play-cpu" type="button" class="btn btn-fire" style="width: 100%;">
+            ⚡ Probar Ahora: Pelea 1v1 vs Rival IA
+          </button>
+          <p style="font-size: 12px; color: #94a3b8; margin: 10px 0 0;">
+            Ideal para probar tu luchador 3D, tus combos y tu poder especial antes de desafiar a un amigo.
+          </p>
+        </div>
+
+        <!-- Online 1v1 Room (PC <-> Mobile) -->
+        <div class="card">
+          <h2 class="section-title">🌐 Multijugador Online (PC vs Celular)</h2>
+          <p style="font-size: 13px; color: #cbd5e1; margin: 0 0 12px;">
+            Creá una sala 1v1 y pasale el código o link a tu amigo para pelear <strong>PC contra Celular</strong> en la misma red Wi-Fi.
+          </p>
+
+          <div class="btn-row" style="margin-bottom: 14px;">
+            <button id="btn-create-room" type="button" class="btn btn-primary">🏟️ Crear Sala 1v1</button>
+          </div>
+
+          <div id="room-waiting-box" class="room-code-box hidden">
+            <div style="font-size: 12px; color: #cbd5e1; font-weight: 700;">CÓDIGO DE SALA — ESPERANDO RIVAL...</div>
+            <div id="room-code-display" class="room-code-big">ABCD</div>
+            <div id="room-lan-url" class="lan-url"></div>
+            <div class="btn-row" style="justify-content: center;">
+              <button id="btn-copy-link" type="button" class="btn btn-ghost">📋 Copiar Link para Celular</button>
+              <button id="btn-cancel-room" type="button" class="btn btn-ghost">✖ Cancelar</button>
+            </div>
+          </div>
+
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+            <label class="field-label" for="join-code-input">¿Tenés un código de sala? Uníte como Rival (P2)</label>
+            <div class="btn-row">
+              <input id="join-code-input" type="text" maxlength="4" placeholder="Ej: K7MP" style="max-width: 150px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.16em;" />
+              <button id="btn-join-room" type="button" class="btn btn-primary">🥊 Entrar a Pelear</button>
+            </div>
+            <div id="lobby-error" style="color: #fb7185; font-size: 12px; font-weight: 700; margin-top: 8px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 3: 3D FIGHTING ARENA ================= -->
+  <section id="arena-screen" class="hidden">
+    <canvas id="arena-canvas"></canvas>
+
+    <!-- Street Fighter 6 Inspired HUD -->
+    <div class="hud-top">
+      <!-- P1 HUD -->
+      <div class="hud-side left">
+        <img id="hud-p1-portrait" class="hud-portrait" alt="P1" />
+        <div class="hud-bars">
+          <div class="hud-meta">
+            <span id="hud-p1-name">TÚ · PC</span>
+            <span class="round-dots">
+              <span id="p1-r1" class="round-dot"></span>
+              <span id="p1-r2" class="round-dot"></span>
+            </span>
+          </div>
+          <div class="hp-track">
+            <div id="hud-p1-trail" class="hp-trail" style="width: 100%;"></div>
+            <div id="hud-p1-hp" class="hp-fill" style="width: 100%;"></div>
+          </div>
+          <div class="drive-row" id="hud-p1-drive">
+            <div class="drive-seg active"></div><div class="drive-seg active"></div>
+            <div class="drive-seg active"></div><div class="drive-seg active"></div>
+            <div class="drive-seg active"></div><div class="drive-seg active"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Classic SF2 KO & Timer -->
+      <div class="hud-timer-wrap">
+        <div class="ko-badge">K.O</div>
+        <div id="hud-timer" class="hud-timer">99</div>
+        <div id="hud-round" class="hud-round-label">ROUND 1</div>
+      </div>
+
+      <!-- P2 HUD -->
+      <div class="hud-side right">
+        <img id="hud-p2-portrait" class="hud-portrait" alt="P2" />
+        <div class="hud-bars">
+          <div class="hud-meta">
+            <span id="hud-p2-name">RIVAL</span>
+            <span class="round-dots">
+              <span id="p2-r1" class="round-dot"></span>
+              <span id="p2-r2" class="round-dot"></span>
+            </span>
+          </div>
+          <div class="hp-track">
+            <div id="hud-p2-trail" class="hp-trail" style="width: 100%;"></div>
+            <div id="hud-p2-hp" class="hp-fill" style="width: 100%;"></div>
+          </div>
+          <div class="drive-row" id="hud-p2-drive">
+            <div class="drive-seg active"></div><div class="drive-seg active"></div>
+            <div class="drive-seg active"></div><div class="drive-seg active"></div>
+            <div class="drive-seg active"></div><div class="drive-seg active"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Arena quick controls -->
+    <div class="arena-toolbar">
+      <button id="btn-toggle-filter" type="button" class="mini-btn">✨ Filtro HD</button>
+      <button id="btn-toggle-touch" type="button" class="mini-btn">📱 Controles Táctiles</button>
+      <button id="btn-mute" type="button" class="mini-btn">🔊 Sonido</button>
+      <button id="btn-exit-arena" type="button" class="mini-btn">⬅ Lobby</button>
+    </div>
+
+    <!-- Combo Counters -->
+    <div id="combo-p1" class="combo-badge left hidden">2 HITS!</div>
+    <div id="combo-p2" class="combo-badge right hidden">2 HITS!</div>
+
+    <!-- Center Dramatic Banners (FIGHT! / SPECIAL / K.O. / MATCH OVER) -->
+    <div id="center-banner" class="center-banner hidden">
+      <div id="banner-main" class="banner-main">FIGHT!</div>
+      <div id="banner-sub" class="banner-sub"></div>
+      <div id="match-over-actions" class="match-over-actions hidden">
+        <button id="btn-rematch" type="button" class="btn btn-fire">🔁 Revancha</button>
+        <button id="btn-back-lobby" type="button" class="btn btn-ghost">🏟️ Volver al Lobby</button>
+      </div>
+    </div>
+
+    <!-- Mobile Multi-touch Arcade Controls -->
+    <div id="touch-layer" class="touch-layer hidden">
+      <div class="dpad-group">
+        <div></div>
+        <button class="tbtn" data-key="jump">▲</button>
+        <div></div>
+        <button class="tbtn" data-key="left">◀</button>
+        <button class="tbtn" data-key="block">🛡️</button>
+        <button class="tbtn" data-key="right">▶</button>
+      </div>
+      <div class="action-group">
+        <button class="tbtn" data-key="punch" style="border-color: #38bdf8;">PUÑO</button>
+        <button class="tbtn" data-key="kick" style="border-color: #facc15;">PATADA</button>
+        <button class="tbtn" data-key="block" style="border-color: #94a3b8;">BLOQ</button>
+        <button class="tbtn tbtn-special" data-key="special">⚡ PODER</button>
+      </div>
+    </div>
+
+    <div class="controls-hint">
+      PC: <strong>A / D</strong> mover · <strong>W</strong> saltar · <strong>S</strong> bloquear · <strong>J</strong> puño · <strong>K</strong> patada · <strong>L / Espacio</strong> PODER ESPECIAL
+    </div>
+
+    <!-- Bottom Custom Special Power Gauges -->
+    <div class="hud-bottom">
+      <div class="power-hud left">
+        <div id="hud-p1-power-label" class="power-hud-label">⚡ RAYO TORMENTA</div>
+        <div class="power-track"><div id="hud-p1-power-fill" class="power-fill"></div></div>
+      </div>
+      <div class="power-hud right">
+        <div id="hud-p2-power-label" class="power-hud-label">🔥 PATADA FÉNIX</div>
+        <div class="power-track"><div id="hud-p2-power-fill" class="power-fill"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

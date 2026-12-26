@@ -1,0 +1,14 @@
+{
+  "name": "sf-arena-3d",
+  "version": "1.0.0",
+  "description": "Street Fighter 6-inspired 3D multiplayer fighting game (PC & Mobile) with photo-to-fighter creation and text-described custom powers",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "three": "^0.172.0",
+    "ws": "^8.18.0"
+  }
+}

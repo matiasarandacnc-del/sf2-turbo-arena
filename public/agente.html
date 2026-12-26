@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal de Agente (Instinct) — Cola de 6 Poses SF2</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { overflow-y: auto; }
+    .agent-wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
+    .queue-card {
+      background: rgba(16, 19, 34, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 680px) { .queue-card { grid-template-columns: 1fr; } }
+    .queue-photo {
+      width: 140px;
+      height: 190px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: #0f172a;
+    }
+    .serial-pill {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 18px;
+      font-weight: 900;
+      color: #facc15;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      padding: 3px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.1em;
+    }
+    .status-pending { color: #fb923c; font-weight: 800; font-size: 12px; }
+    .status-ready { color: #4ade80; font-weight: 800; font-size: 12px; }
+    .prompt-pre {
+      background: rgba(7, 9, 18, 0.9);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 150px;
+      overflow-y: auto;
+      margin: 8px 0 10px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="agent-wrap">
+    <header class="brand-header">
+      <div>
+        <h1 class="brand-title">🤖 PORTAL AGENTE · COLA SF2</h1>
+        <p class="brand-sub">Bandeja de seriales de usuario esperando su hoja de 6 poses (para <strong>Instinct</strong> o carga manual).</p>
+      </div>
+      <div class="btn-row">
+        <button id="btn-refresh" type="button" class="btn btn-primary">🔄 Actualizar Cola</button>
+        <a href="/" class="btn btn-ghost" style="text-decoration: none;">🥊 Ir al Juego</a>
+      </div>
+    </header>
+
+    <div id="queue-summary" style="font-size: 13px; color: #94a3b8; margin-bottom: 14px;">Cargando cola de seriales...</div>
+    <div id="queue-list"></div>
+  </div>
+
+  <script>
+    const listEl = document.getElementById('queue-list');
+    const summaryEl = document.getElementById('queue-summary');
+
+    async function loadQueue() {
+      try {
+        const resp = await fetch('/api/queue/all');
+        const json = await resp.json();
+        const items = json.items || [];
+        const pendingCount = items.filter((i) => i.queueStatus === 'pending_sprite').length;
+        summaryEl.innerHTML = `Pendientes para procesar: <strong style="color:#fb923c">${pendingCount}</strong> · Total registrados: <strong style="color:#e2e8f0">${items.length}</strong> · API JSON para agentes: <code>/api/queue/pending</code>`;
+
+        if (items.length === 0) {
+          listEl.innerHTML = '<div class="card" style="text-align:center;color:#94a3b8;">Todavía no hay pedidos en la cola. Subí una foto en el juego y tocá "🤖 Enviar a Cola de Agente (Serial)".</div>';
+          return;
+        }
+
+        listEl.innerHTML = '';
+        for (const item of items) {
+          const card = document.createElement('div');
+          card.className = 'queue-card';
+          const isPending = item.queueStatus === 'pending_sprite';
+          const statusHtml = isPending
+            ? '<span class="status-pending">⏳ PENDIENTE DE 6 POSES</span>'
+            : '<span class="status-ready">✅ HOJA SUBIDA / LISTO</span>';
+
+          card.innerHTML = `
+            <div>
+              <img class="queue-photo" src="${item.photoUrl || ''}" alt="Foto ${item.serial}" />
+              ${item.photoUrl ? `<a class="btn btn-ghost" style="width:100%;margin-top:8px;font-size:11px;text-decoration:none;" href="${item.photoUrl}" download="${item.serial}_foto.jpg">⬇️ Descargar Foto</a>` : ''}
+            </div>
+            <div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                <div>
+                  <span class="serial-pill">${item.serial}</span>
+                  <strong style="margin-left:8px;font-size:16px;">${item.fighterName}</strong>
+                </div>
+                ${statusHtml}
+              </div>
+
+              <div class="prompt-pre" id="prompt-${item.serial}"></div>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-ghost copy-btn" data-serial="${item.serial}">📋 Copiar Prompt</button>
+                <label class="btn btn-fire" style="font-size:12px;padding:9px 14px;" for="upload-${item.serial}">
+                  📤 Subir Hoja de 6 Poses para ${item.serial}
+                </label>
+                <input id="upload-${item.serial}" type="file" accept="image/*" class="hidden upload-input" data-serial="${item.serial}" />
+              </div>
+              <div id="msg-${item.serial}" style="font-size:12px;font-weight:700;color:#7dd3fc;margin-top:8px;"></div>
+            </div>
+          `;
+          listEl.appendChild(card);
+          card.querySelector(`#prompt-${item.serial}`).textContent = item.prompt || '';
+        }
+
+        document.querySelectorAll('.copy-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const serial = btn.dataset.serial;
+            const txt = document.getElementById(`prompt-${serial}`).textContent;
+            try {
+              await navigator.clipboard.writeText(txt);
+              btn.textContent = '✅ Copiado';
+              setTimeout(() => { btn.textContent = '📋 Copiar Prompt'; }, 1600);
+            } catch {}
+          });
+        });
+
+        document.querySelectorAll('.upload-input').forEach((inp) => {
+          inp.addEventListener('change', () => {
+            const file = inp.files?.[0];
+            if (!file) return;
+            const serial = inp.dataset.serial;
+            const msgEl = document.getElementById(`msg-${serial}`);
+            msgEl.textContent = '⏳ Subiendo hoja de 6 poses al servidor...';
+            const reader = new FileReader();
+            reader.onload = async () => {
+              try {
+                const resp = await fetch(`/api/queue/${encodeURIComponent(serial)}/complete`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ dataUrl: reader.result })
+                });
+                const json = await resp.json();
+                if (!resp.ok || !json.ok) throw new Error(json.error || 'Error subiendo hoja');
+                msgEl.textContent = `✅ ¡Listo! Hoja entregada para ${serial}. El juego del usuario la cargará automáticamente.`;
+                setTimeout(loadQueue, 900);
+              } catch (err) {
+                msgEl.textContent = `❌ ${err.message}`;
+              }
+            };
+            reader.readAsDataURL(file);
+          });
+        });
+      } catch (err) {
+        summaryEl.textContent = 'Error cargando cola: ' + err.message;
+      }
+    }
+
+    document.getElementById('btn-refresh').addEventListener('click', loadQueue);
+    loadQueue();
+    setInterval(loadQueue, 8000);
+  </script>
+</body>
+</html>

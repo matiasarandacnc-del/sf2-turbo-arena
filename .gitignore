@@ -1,0 +1,9 @@
+node_modules/
+.npm-cache/
+.tmp/
+.env
+data/users/
+data/sprites/
+*.log
+.DS_Store
+Thumbs.db
