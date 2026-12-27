@@ -313,19 +313,16 @@ export class Arena2D {
     g.scale(facing * drawScaleX * wScale, drawScaleY * hScale);
     g.imageSmoothingEnabled = this.smoothFilter;
 
-    // Elemental back glow during Special attack
+    // Fast mobile-safe elemental back aura during Special (avoids slow canvas shadowBlur on phones!)
     if (act === 'special') {
-      g.shadowColor = profile?.power?.color || '#38bdf8';
-      g.shadowBlur = 24;
-    }
-
-    // Hurt / Freeze / Burn visual filters
-    if (fState.hurtTimer > 0.14) {
-      g.filter = 'brightness(1.85) saturate(1.4)';
-    } else if (fState.frozenTimer > 0) {
-      g.filter = 'hue-rotate(155deg) brightness(1.35) saturate(1.8)';
-    } else if (fState.burnTimer > 0) {
-      g.filter = 'sepia(0.55) saturate(2.8) brightness(1.18)';
+      const auraCol = profile?.power?.color || '#38bdf8';
+      g.save();
+      g.globalAlpha = 0.34;
+      g.fillStyle = auraCol;
+      g.beginPath();
+      g.ellipse(0, -132, 92, 118, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
     }
 
     g.drawImage(
@@ -333,8 +330,19 @@ export class Arena2D {
       cell.c * cellW, cell.r * cellH, cellW, cellH,
       -spriteSize * 0.5, -spriteSize + 14, spriteSize, spriteSize
     );
-    g.filter = 'none';
-    g.shadowBlur = 0;
+
+    // Fast mobile-safe Hit / Freeze / Burn overlays (no slow ctx.filter on mobile browsers!)
+    if (fState.hurtTimer > 0.12) {
+      g.fillStyle = 'rgba(255, 255, 255, 0.48)';
+      g.beginPath();
+      g.ellipse(0, -135, 68, 108, 0, 0, Math.PI * 2);
+      g.fill();
+    } else if (fState.burnTimer > 0) {
+      g.fillStyle = 'rgba(249, 115, 22, 0.28)';
+      g.beginPath();
+      g.ellipse(0, -135, 72, 110, 0, 0, Math.PI * 2);
+      g.fill();
+    }
 
     // Guard flash ring when blocking
     if (act === 'block') {
@@ -379,12 +387,16 @@ export class Arena2D {
       g.ellipse(sx - dir * 42, sy, 82, 28, 0, 0, Math.PI * 2);
       g.fill();
 
-      // Glowing outer aura
-      g.shadowColor = col;
-      g.shadowBlur = 24;
+      // Glowing outer aura (fast radial circles instead of slow shadowBlur on mobile)
+      g.globalAlpha = 0.35;
       g.fillStyle = col;
       g.beginPath();
-      g.arc(sx + dir * 10, sy, 32, 0, Math.PI * 2);
+      g.arc(sx + dir * 10, sy, 46, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 1;
+      g.fillStyle = col;
+      g.beginPath();
+      g.arc(sx + dir * 10, sy, 30, 0, Math.PI * 2);
       g.fill();
 
       // White hot core
@@ -432,8 +444,6 @@ export class Arena2D {
       const h = sp.maxH * Math.min(1, t * 4.5);
       g.save();
       g.globalAlpha = Math.min(1, sp.life * 2.5);
-      g.shadowColor = sp.color;
-      g.shadowBlur = 16;
       const grad = g.createLinearGradient(sx, GROUND_Y - h, sx, GROUND_Y);
       grad.addColorStop(0, '#ffffff');
       grad.addColorStop(0.45, sp.color);
@@ -462,8 +472,6 @@ export class Arena2D {
       g.globalAlpha = 1 - p;
       g.strokeStyle = n.color;
       g.lineWidth = 14 * (1 - p) + 3;
-      g.shadowColor = n.color;
-      g.shadowBlur = 20;
       g.beginPath();
       g.arc(n.x, n.y, r, 0, Math.PI * 2);
       g.stroke();

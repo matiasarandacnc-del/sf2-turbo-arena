@@ -403,9 +403,13 @@ app.post('/api/save-processed-sprite', (req, res) => {
   }
 });
 
-// ================= WEBSOCKET 1v1 MULTIPLAYER =================
+// ================= WEBSOCKET 1v1 MULTIPLAYER (LOW-LATENCY) =================
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+// Disable Nagle's algorithm so tiny fighting-game packets leave immediately (kills 40-80ms TCP delay!)
+server.on('connection', (socket) => {
+  socket.setNoDelay(true);
+});
+const wss = new WebSocketServer({ server, perMessageDeflate: false });
 const rooms = new Map();
 
 function generateCode() {
@@ -521,14 +525,24 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'p2_input') {
       const room = rooms.get(ws.roomCode);
-      if (room && room.guest === ws && room.host) send(room.host, { type: 'p2_input', input: msg.input });
+      if (room && room.guest === ws && room.host) {
+        send(room.host, msg.m !== undefined ? { type: 'p2_input', m: msg.m } : { type: 'p2_input', input: msg.input });
+      }
       return;
     }
 
     if (msg.type === 'state_sync') {
       const room = rooms.get(ws.roomCode);
-      if (room && room.host === ws && room.guest) send(room.guest, { type: 'state_sync', state: msg.state });
+      if (room && room.host === ws && room.guest) {
+        const out = msg.s ? { type: 'state_sync', s: msg.s } : { type: 'state_sync', state: msg.state };
+        if (msg.e && msg.e.length) out.e = msg.e;
+        send(room.guest, out);
+      }
       return;
+    }
+
+    if (msg.type === 'ping_ts') {
+      return send(ws, { type: 'pong_ts', t: msg.t });
     }
 
     if (msg.type === 'rematch') {
